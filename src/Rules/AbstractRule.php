@@ -14,17 +14,28 @@ abstract class AbstractRule implements RuleInterface
 
     abstract protected function getType(): FindingType;
 
+    protected function isValidMatch(string $value): bool
+    {
+        return true;
+    }
+
     public function match(string $content): array
     {
         if (!preg_match_all($this->getPattern(), $content, $sets, PREG_SET_ORDER | PREG_OFFSET_CAPTURE)) {
             return [];
         }
 
-        return array_map(static function (array $set): array {
+        $matches = [];
+
+        foreach ($sets as $set) {
             [$value, $offset] = isset($set['value']) && $set['value'][1] >= 0 ? $set['value'] : $set[0];
 
-            return ['value' => $value, 'offset' => $offset];
-        }, $sets);
+            if ($this->isValidMatch($value)) {
+                $matches[] = ['value' => $value, 'offset' => $offset];
+            }
+        }
+
+        return $matches;
     }
 
     public function createFinding(string $filePath, int $lineNumber, string $value): Finding

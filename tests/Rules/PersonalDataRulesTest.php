@@ -118,4 +118,39 @@ final class PersonalDataRulesTest extends TestCase
         $this->assertNull($rule->check('(01) 99999-8888', 1, 'contacts.txt'));
         $this->assertNull($rule->check('11 1234-5678', 1, 'contacts.txt'));
     }
+
+    public function test_cpf_with_invalid_check_digits_is_not_detected(): void
+    {
+        $rule = new CpfRule();
+
+        $this->assertNull($rule->check('cpf: 123.456.789-00', 1, 'users.csv'));
+        $this->assertNull($rule->check('cpf: 111.111.111-11', 1, 'users.csv'));
+    }
+
+    public function test_labelled_unformatted_cpf_is_detected(): void
+    {
+        $rule = new CpfRule();
+
+        $this->assertNotNull($rule->check("'cpf' => '12345678909'", 1, 'seed.php'));
+        $this->assertNotNull($rule->check('"cpf_aluno": "12345678909"', 1, 'seed.json'));
+        $this->assertNotNull($rule->check('$cpf = "12345678909";', 1, 'seed.php'));
+    }
+
+    public function test_cnpj_with_invalid_check_digits_is_not_detected(): void
+    {
+        $this->assertNull((new CnpjRule())->check('cnpj: 11.222.333/0001-80', 1, 'companies.csv'));
+    }
+
+    public function test_labelled_unformatted_cnpj_is_detected(): void
+    {
+        $this->assertNotNull((new CnpjRule())->check("'cnpj' => '11222333000181'", 1, 'seed.php'));
+    }
+
+    public function test_alphanumeric_cnpj_is_detected(): void
+    {
+        $rule = new CnpjRule();
+
+        $this->assertNotNull($rule->check('cnpj: 12.ABC.345/01DE-35', 1, 'companies.csv'));
+        $this->assertNull($rule->check('cnpj: 12.ABC.345/01DE-36', 1, 'companies.csv'));
+    }
 }
