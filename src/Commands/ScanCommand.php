@@ -7,6 +7,7 @@ namespace Lvmorales1\PrivacyScanner\Commands;
 use Lvmorales1\PrivacyScanner\Config\ScanConfig;
 use Lvmorales1\PrivacyScanner\Detectors\PersonalDataDetector;
 use Lvmorales1\PrivacyScanner\Detectors\SecretDetector;
+use Lvmorales1\PrivacyScanner\Detectors\SensitiveFileDetector;
 use Lvmorales1\PrivacyScanner\Reporters\ConsoleReporter;
 use Lvmorales1\PrivacyScanner\Reporters\JsonReporter;
 use Lvmorales1\PrivacyScanner\Reporters\ReporterInterface;
@@ -41,6 +42,7 @@ final class ScanCommand extends Command
         $scanner = new FileScanner([
             new SecretDetector(),
             new PersonalDataDetector(),
+            new SensitiveFileDetector(),
         ]);
 
         $config = ScanConfig::fromFile(getcwd() . '/privacy-scan.json');

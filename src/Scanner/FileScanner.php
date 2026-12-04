@@ -53,6 +53,7 @@ final class FileScanner
             ->files()
             ->in($path)
             ->exclude(self::EXCLUDED_DIRS)
+            ->ignoreDotFiles(false)
             ->ignoreVCSIgnored(true);
 
         foreach ($finder as $file) {

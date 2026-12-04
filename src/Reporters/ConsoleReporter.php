@@ -50,7 +50,7 @@ final class ConsoleReporter implements ReporterInterface
 
         $output->writeln(sprintf('<fg=%s>[%s]</> %s', $color, $finding->severity->value, $finding->label));
         $output->writeln(sprintf('File:  %s', $finding->file));
-        $output->writeln(sprintf('Line:  %d', $finding->line));
+        $output->writeln($finding->line > 0 ? sprintf('Line:  %d', $finding->line) : 'Line:  (whole file)');
         $output->writeln(sprintf('Value: %s', $finding->masked));
         $output->writeln('');
     }
