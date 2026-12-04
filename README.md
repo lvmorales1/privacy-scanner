@@ -73,7 +73,7 @@ Exit code is `0` when clean, `1` when findings are found (or on errors such as a
 
 ## Configuration
 
-Create a `privacy-scan.json` file in the scanned directory (or the current directory):
+Create a `privacy-scan.json` file in the scanned directory or any parent directory up to the git repository root (the current directory is the last fallback):
 
 ```json
 {

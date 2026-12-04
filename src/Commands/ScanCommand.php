@@ -45,8 +45,7 @@ final class ScanCommand extends Command
             return Command::FAILURE;
         }
 
-        $configPath = (is_dir($realPath) ? $realPath : dirname($realPath)) . '/privacy-scan.json';
-        $config = ScanConfig::fromFile(is_file($configPath) ? $configPath : getcwd() . '/privacy-scan.json');
+        $config = ScanConfig::fromFile($this->findConfig(is_dir($realPath) ? $realPath : dirname($realPath)));
 
         $scanner = new FileScanner([
             new SecretDetector(),
@@ -79,6 +78,15 @@ final class ScanCommand extends Command
         $this->resolveReporter($input->getOption('format'))->report($result, $output);
 
         return $result->hasFailingFindings($config) ? Command::FAILURE : Command::SUCCESS;
+    }
+
+    private function findConfig(string $dir): string
+    {
+        while (!is_file("$dir/privacy-scan.json") && !file_exists("$dir/.git") && dirname($dir) !== $dir) {
+            $dir = dirname($dir);
+        }
+
+        return is_file("$dir/privacy-scan.json") ? "$dir/privacy-scan.json" : getcwd() . '/privacy-scan.json';
     }
 
     private function resolveReporter(string $format): ReporterInterface
