@@ -30,6 +30,19 @@ final class ConsoleReporter implements ReporterInterface
             $this->printFinding($finding, $output);
         }
 
+        $output->writeln('Summary:');
+        foreach ($result->summarizeByCategory() as $category => $row) {
+            $output->writeln(sprintf(
+                '  <fg=%s>%-8s</> %6d  %s (%s)',
+                $this->color(Severity::from($row['severity'])),
+                $row['severity'],
+                $row['count'],
+                $row['label'],
+                $category,
+            ));
+        }
+        $output->writeln('');
+
         $score = $result->getRiskScore();
         $scoreColor = $score >= 70 ? 'red' : ($score >= 40 ? 'yellow' : 'green');
 
@@ -45,17 +58,20 @@ final class ConsoleReporter implements ReporterInterface
 
     private function printFinding(Finding $finding, OutputInterface $output): void
     {
-        $color = match ($finding->severity) {
+        $output->writeln(sprintf('<fg=%s>[%s]</> %s', $this->color($finding->severity), $finding->severity->value, $finding->label));
+        $output->writeln(sprintf('File:  %s', $finding->file));
+        $output->writeln($finding->line > 0 ? sprintf('Line:  %d', $finding->line) : 'Line:  (whole file)');
+        $output->writeln(sprintf('Value: %s', $finding->masked));
+        $output->writeln('');
+    }
+
+    private function color(Severity $severity): string
+    {
+        return match ($severity) {
             Severity::Low => 'green',
             Severity::Medium => 'yellow',
             Severity::High => 'red',
             Severity::Critical => 'magenta',
         };
-
-        $output->writeln(sprintf('<fg=%s>[%s]</> %s', $color, $finding->severity->value, $finding->label));
-        $output->writeln(sprintf('File:  %s', $finding->file));
-        $output->writeln($finding->line > 0 ? sprintf('Line:  %d', $finding->line) : 'Line:  (whole file)');
-        $output->writeln(sprintf('Value: %s', $finding->masked));
-        $output->writeln('');
     }
 }

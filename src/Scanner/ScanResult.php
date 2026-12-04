@@ -67,6 +67,22 @@ final class ScanResult
         return false;
     }
 
+    /** @return array<string, array{label: string, severity: string, count: int}> */
+    public function summarizeByCategory(): array
+    {
+        $findings = $this->findings;
+        usort($findings, static fn(Finding $a, Finding $b): int => $b->riskScore <=> $a->riskScore);
+
+        $summary = [];
+
+        foreach ($findings as $finding) {
+            $summary[$finding->category] ??= ['label' => $finding->label, 'severity' => $finding->severity->value, 'count' => 0];
+            $summary[$finding->category]['count']++;
+        }
+
+        return $summary;
+    }
+
     public function getRiskScore(): int
     {
         if ($this->isEmpty()) {

@@ -96,7 +96,7 @@ final class FileScannerTest extends TestCase
         $seed = array_values(array_filter($findings, fn($f) => $f->file === 'seed.json'));
 
         $this->assertSame(['aws_key', 'bulk_personal_data'], array_map(fn($f) => $f->category, $seed));
-        $this->assertSame('Bulk Personal Data: 21 × Email Address', $seed[1]->label);
+        $this->assertSame('21 × Email Address, e.g. al************om', $seed[1]->masked);
         $this->assertSame(8, $seed[1]->riskScore);
         $this->assertCount(20, array_filter($findings, fn($f) => $f->file === 'contacts.php'));
     }

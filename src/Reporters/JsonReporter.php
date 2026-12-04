@@ -17,6 +17,7 @@ final class JsonReporter implements ReporterInterface
             'files_scanned' => $result->getFilesScanned(),
             'total_findings'=> count($result->getFindings()),
             'baselined' => $result->getBaselinedCount(),
+            'summary' => $result->summarizeByCategory(),
             'findings' => array_map($this->serializeFinding(...), $result->getFindings()),
         ];
 

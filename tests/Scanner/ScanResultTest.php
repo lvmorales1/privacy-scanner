@@ -120,13 +120,28 @@ final class ScanResultTest extends TestCase
         $this->assertTrue($result->hasFailingFindings(new ScanConfig(failOnSeverity: 'HIGH')));
     }
 
-    private function makeFinding(int $riskScore): Finding
+    public function test_summary_groups_by_category_highest_risk_first(): void
+    {
+        $result = new ScanResult();
+        $result->addFindings([
+            $this->makeFinding(riskScore: 3),
+            $this->makeFinding(riskScore: 3),
+            $this->makeFinding(riskScore: 9, category: 'aws_key'),
+        ]);
+
+        $this->assertSame([
+            'aws_key' => ['label' => 'Test Finding', 'severity' => 'CRITICAL', 'count' => 1],
+            'test'    => ['label' => 'Test Finding', 'severity' => 'LOW', 'count' => 2],
+        ], $result->summarizeByCategory());
+    }
+
+    private function makeFinding(int $riskScore, string $category = 'test'): Finding
     {
         return new Finding(
             file: 'test.php',
             line: 1,
             type: FindingType::Secret,
-            category: 'test',
+            category: $category,
             label: 'Test Finding',
             masked: '****',
             riskScore: $riskScore,

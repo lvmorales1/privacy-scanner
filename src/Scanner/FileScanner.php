@@ -181,8 +181,8 @@ final class FileScanner
                 line: $first->line,
                 type: FindingType::PersonalData,
                 category: 'bulk_personal_data',
-                label: sprintf('Bulk Personal Data: %d × %s', count($group), $first->label),
-                masked: $first->masked,
+                label: 'Bulk Personal Data',
+                masked: sprintf('%d × %s, e.g. %s', count($group), $first->label, $first->masked),
                 riskScore: self::BULK_RISK_SCORE,
                 severity: Severity::fromScore(self::BULK_RISK_SCORE),
             );
