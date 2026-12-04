@@ -64,7 +64,7 @@ final class FileScanner
         foreach ($this->listFiles($path) as $relativePath) {
             $realPath = $path . DIRECTORY_SEPARATOR . $relativePath;
 
-            if ($this->isExcluded($relativePath) || is_link($realPath) || !is_file($realPath) || filesize($realPath) > self::MAX_FILE_SIZE) {
+            if ($this->isExcluded($path, $relativePath) || is_link($realPath) || !is_file($realPath) || filesize($realPath) > self::MAX_FILE_SIZE) {
                 continue;
             }
 
@@ -86,7 +86,7 @@ final class FileScanner
         $staged = $this->git(['diff', '--cached', '--name-only', '-z', '--diff-filter=ACMR'], $root) ?? '';
 
         foreach (array_filter(explode("\0", $staged)) as $relativePath) {
-            if ($this->isExcluded($relativePath)) {
+            if ($this->isExcluded($root, $relativePath)) {
                 continue;
             }
 
@@ -191,15 +191,21 @@ final class FileScanner
         return array_values($findings);
     }
 
-    private function isExcluded(string $relativePath): bool
+    private function isExcluded(string $root, string $relativePath): bool
     {
+        $absolutePath = $root . '/' . $relativePath;
+        $baseDir = $this->config->baseDir;
+        $configPath = $baseDir !== null && str_starts_with($absolutePath, $baseDir . '/')
+            ? substr($absolutePath, strlen($baseDir) + 1)
+            : $relativePath;
+
         foreach (self::EXCLUDED_DIRS as $dir) {
             if (str_starts_with($relativePath, "$dir/") || str_contains($relativePath, "/$dir/")) {
                 return true;
             }
         }
 
-        return $this->config->isExcluded($relativePath)
+        return $this->config->isExcluded($configPath)
             || in_array(strtolower(pathinfo($relativePath, PATHINFO_EXTENSION)), self::EXCLUDED_EXTENSIONS, true);
     }
 }
