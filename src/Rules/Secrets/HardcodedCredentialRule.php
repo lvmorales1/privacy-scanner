@@ -38,7 +38,7 @@ final class HardcodedCredentialRule extends AbstractRule
 
     protected function getPattern(): string
     {
-        $value = '(?<q>["\'])(?<value>[^"\'\r\n]{6,200})\k<q>';
+        $value = '(?<q>["\'])(?<value>[^"\'\r\n]{6,200})\k<q>(?!\h*[.+])';
 
         return '/(?|'
             . 'define\(\h*["\'](?<key>\w+)["\']\h*,\h*' . $value

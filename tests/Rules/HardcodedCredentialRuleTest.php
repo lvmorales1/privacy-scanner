@@ -52,6 +52,9 @@ final class HardcodedCredentialRuleTest extends TestCase
             'secretaria'             => ["'secretaria_email' => 'secretaria.escola',"],
             'not a secret key'       => ["'username' => 'jondoe123',"],
             'short value'            => ['$pwd = "abc";'],
+            'php concatenation'      => ["$secret = 'whsec_'.Str::random(40);"],
+            'php spaced concatenation' => ["$token = 'prefix_' . bin2hex(random_bytes(16));"],
+            'js concatenation'       => ["const apiKey = 'key_abc' + suffix;"],
             'string concatenation'   => ["fetch(API_URL+'?token='+encodeURIComponent(t)+'&x=1')"],
         ];
     }
