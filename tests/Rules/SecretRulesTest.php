@@ -10,7 +10,7 @@ use Lvmorales1\PrivacyScanner\Rules\Secrets\DatabaseUrlRule;
 use Lvmorales1\PrivacyScanner\Rules\Secrets\GithubTokenRule;
 use Lvmorales1\PrivacyScanner\Rules\Secrets\JwtRule;
 use Lvmorales1\PrivacyScanner\Rules\Secrets\OpenAiKeyRule;
-use Lvmorales1\PrivacyScanner\Rules\Secrets\SshPrivateKeyRule;
+use Lvmorales1\PrivacyScanner\Rules\Secrets\PrivateKeyRule;
 use Lvmorales1\PrivacyScanner\Rules\Secrets\StripeKeyRule;
 use PHPUnit\Framework\TestCase;
 
@@ -34,24 +34,42 @@ final class SecretRulesTest extends TestCase
         $this->assertNull($finding);
     }
 
-    public function test_ssh_private_key_is_detected(): void
+    public function test_private_key_is_detected(): void
     {
-        $rule = new SshPrivateKeyRule();
+        $rule = new PrivateKeyRule();
         $finding = $rule->check('-----BEGIN RSA PRIVATE KEY-----', 1, 'id_rsa');
 
         $this->assertNotNull($finding);
-        $this->assertSame('ssh_private_key', $finding->category);
+        $this->assertSame('private_key', $finding->category);
         $this->assertSame(Severity::Critical, $finding->severity);
     }
 
-    public function test_ssh_key_detection_covers_all_key_types(): void
+    public function test_private_key_detection_covers_all_key_formats(): void
     {
-        $rule = new SshPrivateKeyRule();
+        $rule = new PrivateKeyRule();
 
-        foreach (['RSA', 'EC', 'DSA', 'OPENSSH'] as $type) {
-            $finding = $rule->check("-----BEGIN {$type} PRIVATE KEY-----", 1, 'key_file');
-            $this->assertNotNull($finding, "Expected {$type} private key to be detected");
+        $headers = [
+            '-----BEGIN RSA PRIVATE KEY-----',
+            '-----BEGIN EC PRIVATE KEY-----',
+            '-----BEGIN DSA PRIVATE KEY-----',
+            '-----BEGIN OPENSSH PRIVATE KEY-----',
+            '-----BEGIN PRIVATE KEY-----',
+            '-----BEGIN ENCRYPTED PRIVATE KEY-----',
+            '-----BEGIN PGP PRIVATE KEY BLOCK-----',
+            'PuTTY-User-Key-File-3: ssh-ed25519',
+        ];
+
+        foreach ($headers as $header) {
+            $this->assertNotNull($rule->check($header, 1, 'key_file'), "Expected {$header} to be detected");
         }
+    }
+
+    public function test_certificates_and_public_keys_are_not_private_keys(): void
+    {
+        $rule = new PrivateKeyRule();
+
+        $this->assertNull($rule->check('-----BEGIN CERTIFICATE-----', 1, 'cert.pem'));
+        $this->assertNull($rule->check('-----BEGIN PUBLIC KEY-----', 1, 'pub.pem'));
     }
 
     public function test_github_token_is_detected(): void

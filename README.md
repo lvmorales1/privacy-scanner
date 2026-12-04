@@ -84,7 +84,7 @@ Severity is derived from the risk score: **LOW** 1–3 · **MEDIUM** 4–5 · **
 
 | Rule | Category | Score | Severity |
 |---|---|---|---|
-| SSH Private Key | `ssh_private_key` | 10 | CRITICAL |
+| Private Key (PEM, PKCS#8, OpenSSH, PGP, PuTTY) | `private_key` | 10 | CRITICAL |
 | AWS Access Key | `aws_key` | 9 | CRITICAL |
 | Stripe Live Key | `stripe_key` | 9 | CRITICAL |
 | Database Connection URL | `database_url` | 8 | CRITICAL |

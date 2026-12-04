@@ -9,7 +9,7 @@ use Lvmorales1\PrivacyScanner\Rules\Secrets\DatabaseUrlRule;
 use Lvmorales1\PrivacyScanner\Rules\Secrets\GithubTokenRule;
 use Lvmorales1\PrivacyScanner\Rules\Secrets\JwtRule;
 use Lvmorales1\PrivacyScanner\Rules\Secrets\OpenAiKeyRule;
-use Lvmorales1\PrivacyScanner\Rules\Secrets\SshPrivateKeyRule;
+use Lvmorales1\PrivacyScanner\Rules\Secrets\PrivateKeyRule;
 use Lvmorales1\PrivacyScanner\Rules\Secrets\StripeKeyRule;
 
 final class SecretDetector extends RuleDetector
@@ -17,7 +17,7 @@ final class SecretDetector extends RuleDetector
     protected function getRules(): array
     {
         return [
-            new SshPrivateKeyRule(),
+            new PrivateKeyRule(),
             new AwsKeyRule(),
             new StripeKeyRule(),
             new GithubTokenRule(),
