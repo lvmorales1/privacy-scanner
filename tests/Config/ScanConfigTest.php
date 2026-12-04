@@ -93,6 +93,48 @@ final class ScanConfigTest extends TestCase
         ];
     }
 
+    public function test_loads_lists_from_file(): void
+    {
+        $config = ScanConfig::fromFile($this->writeConfig([
+            'exclude_paths' => ['tests'],
+            'ignore_rules' => ['email'],
+            'ignore_email_domains' => ['hubsys.io'],
+        ]));
+
+        $this->assertSame(['tests'], $config->excludePaths);
+        $this->assertTrue($config->isRuleIgnored('email'));
+        $this->assertFalse($config->isRuleIgnored('cpf'));
+        $this->assertSame(['hubsys.io'], $config->ignoreEmailDomains);
+    }
+
+    public function test_pattern_without_slash_matches_name_at_any_depth(): void
+    {
+        $config = new ScanConfig(excludePaths: ['tests', '*.min.js']);
+
+        $this->assertTrue($config->isExcluded('tests/Unit/FooTest.php'));
+        $this->assertTrue($config->isExcluded('apps/api/tests/Unit/FooTest.php'));
+        $this->assertTrue($config->isExcluded('public/js/app.min.js'));
+        $this->assertFalse($config->isExcluded('src/latests.php'));
+        $this->assertFalse($config->isExcluded('src/app.js'));
+    }
+
+    public function test_pattern_with_slash_is_anchored_at_scanned_directory(): void
+    {
+        $config = new ScanConfig(excludePaths: ['class/pdf/MPDF*', 'apps/**/dados']);
+
+        $this->assertTrue($config->isExcluded('class/pdf/MPDF57/utils/UnicodeData.txt'));
+        $this->assertFalse($config->isExcluded('lib/class/pdf/MPDF57/x.php'));
+        $this->assertTrue($config->isExcluded('apps/onshore/dados/seed.json'));
+        $this->assertTrue($config->isExcluded('apps/dados/seed.json'));
+    }
+
+    public function test_baseline_path_is_relative_to_config_file(): void
+    {
+        $path = $this->writeConfig(['baseline' => 'privacy-scan.baseline.json']);
+
+        $this->assertSame(dirname($path) . '/privacy-scan.baseline.json', ScanConfig::fromFile($path)->baseline);
+    }
+
     private function writeConfig(array $data): string
     {
         $path = tempnam(sys_get_temp_dir(), 'privacy-scan-') . '.json';

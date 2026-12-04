@@ -4,48 +4,34 @@ declare(strict_types=1);
 
 namespace Lvmorales1\PrivacyScanner\Detectors;
 
-use Lvmorales1\PrivacyScanner\Rules\RuleInterface;
+use Lvmorales1\PrivacyScanner\Rules\Secrets\AnthropicKeyRule;
 use Lvmorales1\PrivacyScanner\Rules\Secrets\AwsKeyRule;
 use Lvmorales1\PrivacyScanner\Rules\Secrets\DatabaseUrlRule;
 use Lvmorales1\PrivacyScanner\Rules\Secrets\GithubTokenRule;
+use Lvmorales1\PrivacyScanner\Rules\Secrets\GoogleApiKeyRule;
+use Lvmorales1\PrivacyScanner\Rules\Secrets\HardcodedCredentialRule;
 use Lvmorales1\PrivacyScanner\Rules\Secrets\JwtRule;
 use Lvmorales1\PrivacyScanner\Rules\Secrets\OpenAiKeyRule;
-use Lvmorales1\PrivacyScanner\Rules\Secrets\SshPrivateKeyRule;
+use Lvmorales1\PrivacyScanner\Rules\Secrets\PrivateKeyRule;
 use Lvmorales1\PrivacyScanner\Rules\Secrets\StripeKeyRule;
+use Lvmorales1\PrivacyScanner\Rules\Secrets\StripeTestKeyRule;
 
-final class SecretDetector implements DetectorInterface
+final class SecretDetector extends RuleDetector
 {
-    /** @var RuleInterface[] */
-    private array $rules;
-
-    public function __construct()
+    protected function getRules(): array
     {
-        $this->rules = [
-            new SshPrivateKeyRule(),
+        return [
+            new PrivateKeyRule(),
             new AwsKeyRule(),
             new StripeKeyRule(),
+            new StripeTestKeyRule(),
             new GithubTokenRule(),
             new OpenAiKeyRule(),
+            new AnthropicKeyRule(),
+            new GoogleApiKeyRule(),
             new DatabaseUrlRule(),
             new JwtRule(),
+            new HardcodedCredentialRule(),
         ];
-    }
-
-    public function detect(string $filePath, string $content): array
-    {
-        $findings = [];
-        $lines = explode("\n", $content);
-
-        foreach ($lines as $index => $line) {
-            foreach ($this->rules as $rule) {
-                $finding = $rule->check($line, $index + 1, $filePath);
-
-                if ($finding !== null) {
-                    $findings[] = $finding;
-                }
-            }
-        }
-
-        return $findings;
     }
 }
