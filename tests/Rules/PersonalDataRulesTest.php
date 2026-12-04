@@ -200,4 +200,13 @@ final class PersonalDataRulesTest extends TestCase
         $this->assertNull($rule->check('status@broadcast', 1, 'bot.js'));
         $this->assertNull($rule->check('123@c.us', 1, 'bot.js'));
     }
+
+    public function test_ignored_email_domains_include_subdomains(): void
+    {
+        $rule = new EmailRule(['hubsys.io']);
+
+        $this->assertNull($rule->check('dev@hubsys.io', 1, 'config.php'));
+        $this->assertNull($rule->check('dev@mail.hubsys.io', 1, 'config.php'));
+        $this->assertNotNull($rule->check('maria@gmail.com', 1, 'config.php'));
+    }
 }

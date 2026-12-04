@@ -20,6 +20,9 @@ final class EmailRule extends AbstractRule
 
     private const WHATSAPP_DOMAINS = ['c.us', 'g.us', 's.whatsapp.net'];
 
+    /** @param string[] $ignoredDomains */
+    public function __construct(private readonly array $ignoredDomains = []) {}
+
     public function getName(): string     { return 'Email Address'; }
     public function getCategory(): string { return 'email'; }
     public function getRiskScore(): int   { return 3; }
@@ -41,8 +44,8 @@ final class EmailRule extends AbstractRule
             return false;
         }
 
-        foreach (self::PLACEHOLDER_DOMAINS as $placeholder) {
-            if ($domain === $placeholder || str_ends_with($domain, '.' . $placeholder)) {
+        foreach ([...self::PLACEHOLDER_DOMAINS, ...array_map('strtolower', $this->ignoredDomains)] as $ignored) {
+            if ($domain === $ignored || str_ends_with($domain, '.' . $ignored)) {
                 return false;
             }
         }

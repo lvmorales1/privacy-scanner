@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Lvmorales1\PrivacyScanner\Tests\Scanner;
 
+use Lvmorales1\PrivacyScanner\Config\ScanConfig;
 use Lvmorales1\PrivacyScanner\Detectors\SecretDetector;
 use Lvmorales1\PrivacyScanner\Detectors\SensitiveFileDetector;
 use Lvmorales1\PrivacyScanner\Scanner\FileScanner;
@@ -73,9 +74,20 @@ final class FileScannerTest extends TestCase
         $this->assertSame(2, $result->getFilesScanned());
     }
 
-    private function scan(): ScanResult
+    public function test_config_excludes_paths_and_ignores_rules(): void
     {
-        return (new FileScanner([new SecretDetector(), new SensitiveFileDetector()]))->scan($this->dir);
+        $this->write('tests/FooTest.php', self::AWS_KEY);
+        $this->write('app.php', self::AWS_KEY . "\$jwt = 'eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.abc123';\n");
+
+        $result = $this->scan(new ScanConfig(excludePaths: ['tests'], ignoreRules: ['jwt']));
+
+        $this->assertSame(['aws_key'], $this->categories($result));
+        $this->assertSame(1, $result->getFilesScanned());
+    }
+
+    private function scan(ScanConfig $config = new ScanConfig()): ScanResult
+    {
+        return (new FileScanner([new SecretDetector(), new SensitiveFileDetector()], $config))->scan($this->dir);
     }
 
     private function categories(ScanResult $result): array

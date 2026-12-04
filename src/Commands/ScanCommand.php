@@ -39,13 +39,14 @@ final class ScanCommand extends Command
             return Command::FAILURE;
         }
 
+        $configPath = (is_dir($realPath) ? $realPath : dirname($realPath)) . '/privacy-scan.json';
+        $config = ScanConfig::fromFile(is_file($configPath) ? $configPath : getcwd() . '/privacy-scan.json');
+
         $scanner = new FileScanner([
             new SecretDetector(),
-            new PersonalDataDetector(),
+            new PersonalDataDetector($config->ignoreEmailDomains),
             new SensitiveFileDetector(),
-        ]);
-
-        $config = ScanConfig::fromFile(getcwd() . '/privacy-scan.json');
+        ], $config);
 
         $result = $scanner->scan($realPath);
 

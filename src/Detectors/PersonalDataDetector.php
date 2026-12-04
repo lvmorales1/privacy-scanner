@@ -12,6 +12,9 @@ use Lvmorales1\PrivacyScanner\Rules\PersonalData\WhatsAppIdRule;
 
 final class PersonalDataDetector extends RuleDetector
 {
+    /** @param string[] $ignoredEmailDomains */
+    public function __construct(private readonly array $ignoredEmailDomains = []) {}
+
     protected function getRules(): array
     {
         return [
@@ -19,7 +22,7 @@ final class PersonalDataDetector extends RuleDetector
             new CnpjRule(),
             new BrazilianPhoneRule(),
             new WhatsAppIdRule(),
-            new EmailRule(),
+            new EmailRule($this->ignoredEmailDomains),
         ];
     }
 }

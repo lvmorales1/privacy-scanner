@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Lvmorales1\PrivacyScanner\Scanner;
 
+use Lvmorales1\PrivacyScanner\Config\ScanConfig;
 use Lvmorales1\PrivacyScanner\Detectors\DetectorInterface;
+use Lvmorales1\PrivacyScanner\Finding;
 use Symfony\Component\Finder\Finder;
 use Symfony\Component\Finder\SplFileInfo;
 
@@ -38,7 +40,10 @@ final class FileScanner
     private const MAX_FILE_SIZE = 5 * 1024 * 1024;
 
     /** @param DetectorInterface[] $detectors */
-    public function __construct(private readonly array $detectors) {}
+    public function __construct(
+        private readonly array $detectors,
+        private readonly ScanConfig $config = new ScanConfig(),
+    ) {}
 
     public function scan(string $path): ScanResult
     {
@@ -109,7 +114,10 @@ final class FileScanner
         }
 
         foreach ($this->detectors as $detector) {
-            $result->addFindings($detector->detect($displayPath, $content));
+            $result->addFindings(array_filter(
+                $detector->detect($displayPath, $content),
+                fn(Finding $finding): bool => !$this->config->isRuleIgnored($finding->category),
+            ));
         }
     }
 
@@ -121,7 +129,8 @@ final class FileScanner
             }
         }
 
-        return is_link($realPath)
+        return $this->config->isExcluded($relativePath)
+            || is_link($realPath)
             || !is_file($realPath)
             || filesize($realPath) > self::MAX_FILE_SIZE
             || in_array(strtolower(pathinfo($relativePath, PATHINFO_EXTENSION)), self::EXCLUDED_EXTENSIONS, true);
