@@ -47,6 +47,24 @@ final class RuleDetectorTest extends TestCase
         $this->assertSame([1, 1], array_map(fn($f) => $f->line, $findings));
     }
 
+    public function test_ignore_comment_skips_its_own_line(): void
+    {
+        $content = "\$a = 'AKIAIOSFODNN7EXAMPLE'; // privacy-scan:ignore\n\$b = 'AKIAIOSFODNN7EXAMPLF';\n";
+
+        $findings = (new SecretDetector())->detect('config.php', $content);
+
+        $this->assertSame([2], array_map(fn($f) => $f->line, $findings));
+    }
+
+    public function test_ignore_next_line_comment_skips_only_the_next_line(): void
+    {
+        $content = "// privacy-scan:ignore-next-line\n\$a = 'AKIAIOSFODNN7EXAMPLE';\n\$b = 'AKIAIOSFODNN7EXAMPLF';\n";
+
+        $findings = (new SecretDetector())->detect('config.php', $content);
+
+        $this->assertSame([3], array_map(fn($f) => $f->line, $findings));
+    }
+
     public function test_empty_content_has_no_findings(): void
     {
         $this->assertSame([], (new SecretDetector())->detect('empty.txt', ''));

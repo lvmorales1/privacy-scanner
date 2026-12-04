@@ -20,6 +20,13 @@ abstract class RuleDetector implements DetectorInterface
         foreach ($this->getRules() as $rule) {
             foreach ($rule->match($content) as $match) {
                 $line = $index->lineAt($match['offset']);
+
+                if (preg_match('/privacy-scan:ignore(?!-next-line)/', $index->text($line))
+                    || ($line > 1 && str_contains($index->text($line - 1), 'privacy-scan:ignore-next-line'))
+                ) {
+                    continue;
+                }
+
                 $findings[$rule->getCategory() . "\0" . $line . "\0" . $match['value']] ??= $rule->createFinding($filePath, $line, $match['value']);
             }
         }

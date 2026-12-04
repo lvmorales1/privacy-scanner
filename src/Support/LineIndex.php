@@ -9,7 +9,7 @@ final class LineIndex
     /** @var int[] */
     private array $starts = [0];
 
-    public function __construct(string $content)
+    public function __construct(private readonly string $content)
     {
         $offset = 0;
         while (($pos = strpos($content, "\n", $offset)) !== false) {
@@ -32,5 +32,18 @@ final class LineIndex
         }
 
         return $lo + 1;
+    }
+
+    public function text(int $line): string
+    {
+        $start = $this->starts[$line - 1] ?? null;
+
+        if ($start === null) {
+            return '';
+        }
+
+        $end = $this->starts[$line] ?? strlen($this->content) + 1;
+
+        return rtrim(substr($this->content, $start, $end - $start - 1), "\r");
     }
 }
