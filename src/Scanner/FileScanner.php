@@ -9,6 +9,7 @@ use Lvmorales1\PrivacyScanner\Detectors\DetectorInterface;
 use Lvmorales1\PrivacyScanner\Enums\FindingType;
 use Lvmorales1\PrivacyScanner\Enums\Severity;
 use Lvmorales1\PrivacyScanner\Finding;
+use RuntimeException;
 use Symfony\Component\Finder\Finder;
 use Symfony\Component\Finder\SplFileInfo;
 
@@ -56,15 +57,43 @@ final class FileScanner
         $result = new ScanResult();
 
         if (is_file($path)) {
-            $this->processFile($path, basename($path), $result);
+            $this->processFile(basename($path), (string) file_get_contents($path), $result);
             return $result;
         }
 
         foreach ($this->listFiles($path) as $relativePath) {
             $realPath = $path . DIRECTORY_SEPARATOR . $relativePath;
 
-            if (!$this->shouldSkip($realPath, $relativePath)) {
-                $this->processFile($realPath, $relativePath, $result);
+            if ($this->isExcluded($relativePath) || is_link($realPath) || !is_file($realPath) || filesize($realPath) > self::MAX_FILE_SIZE) {
+                continue;
+            }
+
+            $this->processFile($relativePath, (string) file_get_contents($realPath), $result);
+        }
+
+        return $result;
+    }
+
+    public function scanStaged(string $path): ScanResult
+    {
+        $root = trim($this->git(['rev-parse', '--show-toplevel'], $path) ?? '');
+
+        if ($root === '') {
+            throw new RuntimeException(sprintf('Not a git repository: %s', $path));
+        }
+
+        $result = new ScanResult();
+        $staged = $this->git(['diff', '--cached', '--name-only', '-z', '--diff-filter=ACMR'], $root) ?? '';
+
+        foreach (array_filter(explode("\0", $staged)) as $relativePath) {
+            if ($this->isExcluded($relativePath)) {
+                continue;
+            }
+
+            $content = $this->git(['show', ':' . $relativePath], $root);
+
+            if ($content !== null && strlen($content) <= self::MAX_FILE_SIZE) {
+                $this->processFile($relativePath, $content, $result);
             }
         }
 
@@ -105,14 +134,8 @@ final class FileScanner
         return proc_close($process) === 0 ? $output : null;
     }
 
-    private function processFile(string $realPath, string $displayPath, ScanResult $result): void
+    private function processFile(string $displayPath, string $content, ScanResult $result): void
     {
-        $content = file_get_contents($realPath);
-
-        if ($content === false) {
-            return;
-        }
-
         $result->incrementFilesScanned();
 
         if (str_contains(substr($content, 0, 8000), "\0")) {
@@ -168,7 +191,7 @@ final class FileScanner
         return array_values($findings);
     }
 
-    private function shouldSkip(string $realPath, string $relativePath): bool
+    private function isExcluded(string $relativePath): bool
     {
         foreach (self::EXCLUDED_DIRS as $dir) {
             if (str_starts_with($relativePath, "$dir/") || str_contains($relativePath, "/$dir/")) {
@@ -177,9 +200,6 @@ final class FileScanner
         }
 
         return $this->config->isExcluded($relativePath)
-            || is_link($realPath)
-            || !is_file($realPath)
-            || filesize($realPath) > self::MAX_FILE_SIZE
             || in_array(strtolower(pathinfo($relativePath, PATHINFO_EXTENSION)), self::EXCLUDED_EXTENSIONS, true);
     }
 }

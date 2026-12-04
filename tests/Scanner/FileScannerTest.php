@@ -101,6 +101,27 @@ final class FileScannerTest extends TestCase
         $this->assertCount(20, array_filter($findings, fn($f) => $f->file === 'contacts.php'));
     }
 
+    public function test_staged_scan_reads_the_index_not_the_working_tree(): void
+    {
+        $this->git('init -q');
+        $this->write('staged.php', self::AWS_KEY);
+        $this->write('unstaged.php', self::AWS_KEY);
+        $this->git('add staged.php');
+        $this->write('staged.php', "<?php\n");
+
+        $result = (new FileScanner([new SecretDetector()]))->scanStaged($this->dir);
+
+        $this->assertSame(['staged.php'], array_map(fn($f) => $f->file, $result->getFindings()));
+        $this->assertSame(1, $result->getFilesScanned());
+    }
+
+    public function test_staged_scan_outside_git_is_an_error(): void
+    {
+        $this->expectException(\RuntimeException::class);
+
+        (new FileScanner([new SecretDetector()]))->scanStaged($this->dir);
+    }
+
     private function scan(ScanConfig $config = new ScanConfig()): ScanResult
     {
         return (new FileScanner([new SecretDetector(), new SensitiveFileDetector()], $config))->scan($this->dir);

@@ -14,6 +14,7 @@ use Lvmorales1\PrivacyScanner\Reporters\JsonReporter;
 use Lvmorales1\PrivacyScanner\Reporters\ReporterInterface;
 use Lvmorales1\PrivacyScanner\Scanner\Baseline;
 use Lvmorales1\PrivacyScanner\Scanner\FileScanner;
+use RuntimeException;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;
@@ -30,7 +31,8 @@ final class ScanCommand extends Command
             ->addArgument('path', InputArgument::REQUIRED, 'File or directory to scan')
             ->addOption('format', 'f', InputOption::VALUE_REQUIRED, 'Output format: console or json', 'console')
             ->addOption('baseline', 'b', InputOption::VALUE_REQUIRED, 'Ignore findings listed in this baseline file')
-            ->addOption('generate-baseline', null, InputOption::VALUE_REQUIRED, 'Write all current findings to this baseline file');
+            ->addOption('generate-baseline', null, InputOption::VALUE_REQUIRED, 'Write all current findings to this baseline file')
+            ->addOption('staged', null, InputOption::VALUE_NONE, 'Scan only the staged changes of the git repository (for pre-commit hooks)');
     }
 
     protected function execute(InputInterface $input, OutputInterface $output): int
@@ -52,7 +54,12 @@ final class ScanCommand extends Command
             new SensitiveFileDetector(),
         ], $config);
 
-        $result = $scanner->scan($realPath);
+        try {
+            $result = $input->getOption('staged') ? $scanner->scanStaged($realPath) : $scanner->scan($realPath);
+        } catch (RuntimeException $e) {
+            $output->writeln(sprintf('<error>%s</error>', $e->getMessage()));
+            return Command::FAILURE;
+        }
 
         if ($target = $input->getOption('generate-baseline')) {
             Baseline::write($result, $target);
