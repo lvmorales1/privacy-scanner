@@ -8,6 +8,7 @@ use Lvmorales1\PrivacyScanner\Rules\PersonalData\BrazilianPhoneRule;
 use Lvmorales1\PrivacyScanner\Rules\PersonalData\CnpjRule;
 use Lvmorales1\PrivacyScanner\Rules\PersonalData\CpfRule;
 use Lvmorales1\PrivacyScanner\Rules\PersonalData\EmailRule;
+use Lvmorales1\PrivacyScanner\Rules\PersonalData\WhatsAppIdRule;
 use PHPUnit\Framework\TestCase;
 
 final class PersonalDataRulesTest extends TestCase
@@ -179,5 +180,24 @@ final class PersonalDataRulesTest extends TestCase
 
         $this->assertNotNull($rule->check('cnpj: 12.ABC.345/01DE-35', 1, 'companies.csv'));
         $this->assertNull($rule->check('cnpj: 12.ABC.345/01DE-36', 1, 'companies.csv'));
+    }
+
+    public function test_whatsapp_id_is_detected(): void
+    {
+        $rule = new WhatsAppIdRule();
+
+        $finding = $rule->check("to: '5511987654321@c.us'", 1, 'bot.js');
+        $this->assertNotNull($finding);
+        $this->assertSame('whatsapp_id', $finding->category);
+        $this->assertNotNull($rule->check('5511987654321@s.whatsapp.net', 1, 'bot.js'));
+    }
+
+    public function test_whatsapp_group_and_short_ids_are_not_detected(): void
+    {
+        $rule = new WhatsAppIdRule();
+
+        $this->assertNull($rule->check('120363041234567890@g.us', 1, 'bot.js'));
+        $this->assertNull($rule->check('status@broadcast', 1, 'bot.js'));
+        $this->assertNull($rule->check('123@c.us', 1, 'bot.js'));
     }
 }
