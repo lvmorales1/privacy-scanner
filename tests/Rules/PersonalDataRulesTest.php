@@ -80,4 +80,12 @@ final class PersonalDataRulesTest extends TestCase
 
         $this->assertNotNull($finding);
     }
+
+    public function test_short_values_reveal_two_characters_on_each_side(): void
+    {
+        $rule = new EmailRule();
+        $finding = $rule->check('maria@gmail.com', 1, 'contacts.txt');
+
+        $this->assertSame('ma***********om', $finding->masked);
+    }
 }

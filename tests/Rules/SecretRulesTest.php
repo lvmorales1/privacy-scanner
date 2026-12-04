@@ -135,4 +135,12 @@ final class SecretRulesTest extends TestCase
         $this->assertNotNull($finding);
         $this->assertSame(42, $finding->line);
     }
+
+    public function test_long_values_reveal_four_characters_on_each_side(): void
+    {
+        $rule = new AwsKeyRule();
+        $finding = $rule->check('AKIAIOSFODNN7EXAMPLE', 1, 'file.txt');
+
+        $this->assertSame('AKIA************MPLE', $finding->masked);
+    }
 }

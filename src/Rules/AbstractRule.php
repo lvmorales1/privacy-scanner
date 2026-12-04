@@ -50,12 +50,14 @@ abstract class AbstractRule implements RuleInterface
 
     private function mask(string $value): string
     {
-        $len = strlen($value);
+        $len = mb_strlen($value);
 
         if ($len <= 8) {
             return str_repeat('*', $len);
         }
 
-        return substr($value, 0, 4) . str_repeat('*', $len - 8) . substr($value, -4);
+        $keep = $len <= 16 ? 2 : 4;
+
+        return mb_substr($value, 0, $keep) . str_repeat('*', $len - 2 * $keep) . mb_substr($value, -$keep);
     }
 }
