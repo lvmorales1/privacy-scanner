@@ -16,6 +16,6 @@ final class OpenAiKeyRule extends AbstractRule
 
     protected function getPattern(): string
     {
-        return '/sk-(proj-)?[A-Za-z0-9\-_]{40,}/';
+        return '/sk-(?!ant-)(?:proj-|svcacct-|admin-)?[A-Za-z0-9\-_]{40,}/';
     }
 }

@@ -5,13 +5,16 @@ declare(strict_types=1);
 namespace Lvmorales1\PrivacyScanner\Tests\Rules;
 
 use Lvmorales1\PrivacyScanner\Enums\Severity;
+use Lvmorales1\PrivacyScanner\Rules\Secrets\AnthropicKeyRule;
 use Lvmorales1\PrivacyScanner\Rules\Secrets\AwsKeyRule;
 use Lvmorales1\PrivacyScanner\Rules\Secrets\DatabaseUrlRule;
 use Lvmorales1\PrivacyScanner\Rules\Secrets\GithubTokenRule;
+use Lvmorales1\PrivacyScanner\Rules\Secrets\GoogleApiKeyRule;
 use Lvmorales1\PrivacyScanner\Rules\Secrets\JwtRule;
 use Lvmorales1\PrivacyScanner\Rules\Secrets\OpenAiKeyRule;
 use Lvmorales1\PrivacyScanner\Rules\Secrets\PrivateKeyRule;
 use Lvmorales1\PrivacyScanner\Rules\Secrets\StripeKeyRule;
+use Lvmorales1\PrivacyScanner\Rules\Secrets\StripeTestKeyRule;
 use PHPUnit\Framework\TestCase;
 
 final class SecretRulesTest extends TestCase
@@ -160,5 +163,44 @@ final class SecretRulesTest extends TestCase
         $finding = $rule->check('AKIAIOSFODNN7EXAMPLE', 1, 'file.txt');
 
         $this->assertSame('AKIA************MPLE', $finding->masked);
+    }
+
+    public function test_google_api_key_is_detected(): void
+    {
+        $finding = (new GoogleApiKeyRule())->check('"current_key": "AIzaSyD-1234567890abcdefghijklmnopqrstu"', 1, 'google-services.json');
+
+        $this->assertNotNull($finding);
+        $this->assertSame('google_api_key', $finding->category);
+        $this->assertSame(Severity::High, $finding->severity);
+    }
+
+    public function test_anthropic_key_is_detected(): void
+    {
+        $key = 'sk-ant-api03-' . str_repeat('aB3_xY9-', 12);
+        $finding = (new AnthropicKeyRule())->check("ANTHROPIC_API_KEY={$key}", 1, '.env');
+
+        $this->assertNotNull($finding);
+        $this->assertSame('anthropic_key', $finding->category);
+    }
+
+    public function test_anthropic_placeholder_is_not_detected(): void
+    {
+        $this->assertNull((new AnthropicKeyRule())->check('ANTHROPIC_API_KEY=sk-ant-xxxxxx', 1, '.env.example'));
+    }
+
+    public function test_anthropic_key_is_not_reported_as_openai_key(): void
+    {
+        $key = 'sk-ant-api03-' . str_repeat('aB3_xY9-', 12);
+
+        $this->assertNull((new OpenAiKeyRule())->check("ANTHROPIC_API_KEY={$key}", 1, '.env'));
+    }
+
+    public function test_stripe_test_key_is_detected_as_medium(): void
+    {
+        $finding = (new StripeTestKeyRule())->check('STRIPE_KEY=sk_test_abcdefghijklmnopqrstuvwx', 1, '.env');
+
+        $this->assertNotNull($finding);
+        $this->assertSame('stripe_test_key', $finding->category);
+        $this->assertSame(Severity::Medium, $finding->severity);
     }
 }
