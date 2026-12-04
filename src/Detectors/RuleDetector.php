@@ -20,7 +20,7 @@ abstract class RuleDetector implements DetectorInterface
         foreach ($this->getRules() as $rule) {
             foreach ($rule->match($content) as $match) {
                 $line = $index->lineAt($match['offset']);
-                $findings[$rule->getCategory() . "\0" . $line] ??= $rule->createFinding($filePath, $line, $match['value']);
+                $findings[$rule->getCategory() . "\0" . $line . "\0" . $match['value']] ??= $rule->createFinding($filePath, $line, $match['value']);
             }
         }
 

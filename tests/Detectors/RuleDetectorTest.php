@@ -37,6 +37,16 @@ final class RuleDetectorTest extends TestCase
         $this->assertSame([], $findings);
     }
 
+    public function test_reports_every_distinct_match_on_a_line(): void
+    {
+        $content = "to: maria@gmail.com, joao@gmail.com, maria@gmail.com\n";
+
+        $findings = (new PersonalDataDetector())->detect('mail.php', $content);
+
+        $this->assertCount(2, $findings);
+        $this->assertSame([1, 1], array_map(fn($f) => $f->line, $findings));
+    }
+
     public function test_empty_content_has_no_findings(): void
     {
         $this->assertSame([], (new SecretDetector())->detect('empty.txt', ''));
