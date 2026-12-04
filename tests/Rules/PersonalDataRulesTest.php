@@ -88,4 +88,34 @@ final class PersonalDataRulesTest extends TestCase
 
         $this->assertSame('ma***********om', $finding->masked);
     }
+
+    public function test_brazilian_landline_is_detected(): void
+    {
+        $this->assertNotNull((new BrazilianPhoneRule())->check("'telefone' => '(51) 3322-1100'", 1, 'seed.php'));
+    }
+
+    public function test_timestamps_are_not_phone_numbers(): void
+    {
+        $rule = new BrazilianPhoneRule();
+
+        $this->assertNull($rule->check('see db/auto 20261103-2312 for the table', 1, 'panel.php'));
+        $this->assertNull($rule->check('db/auto/20261117-2100-TFG-veg-cota-param-create.sql', 1, 'panel.php'));
+    }
+
+    public function test_number_tables_are_not_phone_numbers(): void
+    {
+        $rule = new BrazilianPhoneRule();
+
+        $this->assertNull($rule->check("'FontBBox' => '[-693 -347 1512 1242]'", 1, 'font.php'));
+        $this->assertNull($rule->check('<fraction> 0031 2044 0034;;;1/4', 1, 'UnicodeData.txt'));
+        $this->assertNull($rule->check("'match' => 'E015 0902 0901'", 1, 'volt.php'));
+    }
+
+    public function test_invalid_area_code_or_prefix_is_not_a_phone_number(): void
+    {
+        $rule = new BrazilianPhoneRule();
+
+        $this->assertNull($rule->check('(01) 99999-8888', 1, 'contacts.txt'));
+        $this->assertNull($rule->check('11 1234-5678', 1, 'contacts.txt'));
+    }
 }

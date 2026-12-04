@@ -16,6 +16,6 @@ final class BrazilianPhoneRule extends AbstractRule
 
     protected function getPattern(): string
     {
-        return '/(?:\+55\h?)?(?:\(\d{2}\)|\d{2})\h?\d{4,5}[-\h]\d{4}/';
+        return '/(?<![\w+\/.\-])(?<value>(?:\+55\h?)?(?:\(\h?[1-9][1-9]\h?\)|[1-9][1-9])[\h.\-]?(?:9\h?\d{4}|[2-5]\d{3})[\h.\-]\d{4})(?![\w\/\-])/';
     }
 }
