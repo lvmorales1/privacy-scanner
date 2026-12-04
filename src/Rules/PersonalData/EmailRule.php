@@ -30,7 +30,7 @@ final class EmailRule extends AbstractRule
         return '/\b[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}\b/';
     }
 
-    protected function isValidMatch(string $value): bool
+    protected function isValidMatch(string $value, array $groups): bool
     {
         [$local, $domain] = explode('@', strtolower($value), 2);
 

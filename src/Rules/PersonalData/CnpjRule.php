@@ -21,7 +21,7 @@ final class CnpjRule extends AbstractRule
         return '/(?:(?i:cnpj)\w*["\']?\h*(?:=>|:|=|,)\h*["\']?\K\d{14}|(?<![\w.])[0-9A-Z]{2}\.[0-9A-Z]{3}\.[0-9A-Z]{3}\/[0-9A-Z]{4}-\d{2})(?!\d)/';
     }
 
-    protected function isValidMatch(string $value): bool
+    protected function isValidMatch(string $value, array $groups): bool
     {
         $chars = preg_replace('/[.\/-]/', '', $value);
 

@@ -14,7 +14,8 @@ abstract class AbstractRule implements RuleInterface
 
     abstract protected function getType(): FindingType;
 
-    protected function isValidMatch(string $value): bool
+    /** @param array<string, string> $groups */
+    protected function isValidMatch(string $value, array $groups): bool
     {
         return true;
     }
@@ -29,8 +30,9 @@ abstract class AbstractRule implements RuleInterface
 
         foreach ($sets as $set) {
             [$value, $offset] = isset($set['value']) && $set['value'][1] >= 0 ? $set['value'] : $set[0];
+            $groups = array_map(static fn(array $group): string => $group[0], array_filter($set, 'is_string', ARRAY_FILTER_USE_KEY));
 
-            if ($this->isValidMatch($value)) {
+            if ($this->isValidMatch($value, $groups)) {
                 $matches[] = ['value' => $value, 'offset' => $offset];
             }
         }

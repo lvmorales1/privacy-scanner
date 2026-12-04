@@ -19,7 +19,7 @@ final class CpfRule extends AbstractRule
         return '/(?:(?i:cpf)\w*["\']?\h*(?:=>|:|=|,)\h*["\']?\K\d{11}|(?<![\d.])\d{3}\.\d{3}\.\d{3}-\d{2})(?!\d)/';
     }
 
-    protected function isValidMatch(string $value): bool
+    protected function isValidMatch(string $value, array $groups): bool
     {
         $digits = preg_replace('/\D/', '', $value);
 

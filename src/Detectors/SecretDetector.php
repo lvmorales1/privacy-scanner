@@ -9,6 +9,7 @@ use Lvmorales1\PrivacyScanner\Rules\Secrets\AwsKeyRule;
 use Lvmorales1\PrivacyScanner\Rules\Secrets\DatabaseUrlRule;
 use Lvmorales1\PrivacyScanner\Rules\Secrets\GithubTokenRule;
 use Lvmorales1\PrivacyScanner\Rules\Secrets\GoogleApiKeyRule;
+use Lvmorales1\PrivacyScanner\Rules\Secrets\HardcodedCredentialRule;
 use Lvmorales1\PrivacyScanner\Rules\Secrets\JwtRule;
 use Lvmorales1\PrivacyScanner\Rules\Secrets\OpenAiKeyRule;
 use Lvmorales1\PrivacyScanner\Rules\Secrets\PrivateKeyRule;
@@ -30,6 +31,7 @@ final class SecretDetector extends RuleDetector
             new GoogleApiKeyRule(),
             new DatabaseUrlRule(),
             new JwtRule(),
+            new HardcodedCredentialRule(),
         ];
     }
 }
