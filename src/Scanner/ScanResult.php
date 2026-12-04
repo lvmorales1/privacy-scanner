@@ -14,6 +14,8 @@ final class ScanResult
 
     private int $filesScanned = 0;
 
+    private int $baselined = 0;
+
     public function addFindings(array $findings): void
     {
         foreach ($findings as $finding) {
@@ -35,6 +37,18 @@ final class ScanResult
     public function getFilesScanned(): int
     {
         return $this->filesScanned;
+    }
+
+    public function removeBaselined(Baseline $baseline): void
+    {
+        $count = count($this->findings);
+        $this->findings = array_values(array_filter($this->findings, fn(Finding $finding): bool => !$baseline->contains($finding)));
+        $this->baselined += $count - count($this->findings);
+    }
+
+    public function getBaselinedCount(): int
+    {
+        return $this->baselined;
     }
 
     public function isEmpty(): bool

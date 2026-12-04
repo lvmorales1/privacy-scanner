@@ -128,6 +128,13 @@ final class ScanConfigTest extends TestCase
         $this->assertTrue($config->isExcluded('apps/dados/seed.json'));
     }
 
+    public function test_baseline_path_is_relative_to_config_file(): void
+    {
+        $path = $this->writeConfig(['baseline' => 'privacy-scan.baseline.json']);
+
+        $this->assertSame(dirname($path) . '/privacy-scan.baseline.json', ScanConfig::fromFile($path)->baseline);
+    }
+
     private function writeConfig(array $data): string
     {
         $path = tempnam(sys_get_temp_dir(), 'privacy-scan-') . '.json';

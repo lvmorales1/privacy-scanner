@@ -25,6 +25,7 @@ final class ScanConfig
         public readonly array $excludePaths = [],
         public readonly array $ignoreRules = [],
         public readonly array $ignoreEmailDomains = [],
+        public readonly ?string $baseline = null,
     ) {
         $this->failOnSeverity = Severity::fromString($failOnSeverity);
         $this->excludePatterns = array_map(self::globToRegex(...), $excludePaths);
@@ -44,6 +45,7 @@ final class ScanConfig
             excludePaths:       (array) ($data['exclude_paths'] ?? []),
             ignoreRules:        (array) ($data['ignore_rules'] ?? []),
             ignoreEmailDomains: (array) ($data['ignore_email_domains'] ?? []),
+            baseline:           isset($data['baseline']) ? dirname($path) . '/' . $data['baseline'] : null,
         );
     }
 

@@ -13,12 +13,15 @@ final class ConsoleReporter implements ReporterInterface
 {
     public function report(ScanResult $result, OutputInterface $output): void
     {
+        $baselined = $result->getBaselinedCount() > 0 ? sprintf(' — %d baselined', $result->getBaselinedCount()) : '';
+
         if ($result->isEmpty()) {
             $output->writeln('<info>No issues found.</info>');
             $output->writeln('');
             $output->writeln(sprintf(
-                'Scanned <comment>%d</comment> file(s) — Risk Score: <info>0/100</info>',
-                $result->getFilesScanned()
+                'Scanned <comment>%d</comment> file(s)%s — Risk Score: <info>0/100</info>',
+                $result->getFilesScanned(),
+                $baselined,
             ));
             return;
         }
@@ -31,9 +34,10 @@ final class ConsoleReporter implements ReporterInterface
         $scoreColor = $score >= 70 ? 'red' : ($score >= 40 ? 'yellow' : 'green');
 
         $output->writeln(sprintf(
-            'Scanned <comment>%d</comment> file(s) — <comment>%d</comment> finding(s) — Risk Score: <fg=%s>%d/100</>',
+            'Scanned <comment>%d</comment> file(s) — <comment>%d</comment> finding(s)%s — Risk Score: <fg=%s>%d/100</>',
             $result->getFilesScanned(),
             count($result->getFindings()),
+            $baselined,
             $scoreColor,
             $score,
         ));

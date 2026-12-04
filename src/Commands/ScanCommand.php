@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Lvmorales1\PrivacyScanner\Commands;
 
+use InvalidArgumentException;
 use Lvmorales1\PrivacyScanner\Config\ScanConfig;
 use Lvmorales1\PrivacyScanner\Detectors\PersonalDataDetector;
 use Lvmorales1\PrivacyScanner\Detectors\SecretDetector;
@@ -11,6 +12,7 @@ use Lvmorales1\PrivacyScanner\Detectors\SensitiveFileDetector;
 use Lvmorales1\PrivacyScanner\Reporters\ConsoleReporter;
 use Lvmorales1\PrivacyScanner\Reporters\JsonReporter;
 use Lvmorales1\PrivacyScanner\Reporters\ReporterInterface;
+use Lvmorales1\PrivacyScanner\Scanner\Baseline;
 use Lvmorales1\PrivacyScanner\Scanner\FileScanner;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputArgument;
@@ -26,7 +28,9 @@ final class ScanCommand extends Command
             ->setName('scan')
             ->setDescription('Scan a path for secrets and personal data')
             ->addArgument('path', InputArgument::REQUIRED, 'File or directory to scan')
-            ->addOption('format', 'f', InputOption::VALUE_REQUIRED, 'Output format: console or json', 'console');
+            ->addOption('format', 'f', InputOption::VALUE_REQUIRED, 'Output format: console or json', 'console')
+            ->addOption('baseline', 'b', InputOption::VALUE_REQUIRED, 'Ignore findings listed in this baseline file')
+            ->addOption('generate-baseline', null, InputOption::VALUE_REQUIRED, 'Write all current findings to this baseline file');
     }
 
     protected function execute(InputInterface $input, OutputInterface $output): int
@@ -49,6 +53,21 @@ final class ScanCommand extends Command
         ], $config);
 
         $result = $scanner->scan($realPath);
+
+        if ($target = $input->getOption('generate-baseline')) {
+            Baseline::write($result, $target);
+            $output->writeln(sprintf('<info>Baseline with %d finding(s) written to %s</info>', count($result->getFindings()), $target));
+            return Command::SUCCESS;
+        }
+
+        if ($baselinePath = $input->getOption('baseline') ?? $config->baseline) {
+            try {
+                $result->removeBaselined(Baseline::fromFile($baselinePath));
+            } catch (InvalidArgumentException $e) {
+                $output->writeln(sprintf('<error>%s</error>', $e->getMessage()));
+                return Command::FAILURE;
+            }
+        }
 
         $this->resolveReporter($input->getOption('format'))->report($result, $output);
 
