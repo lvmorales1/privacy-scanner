@@ -42,7 +42,7 @@ final class PersonalDataRulesTest extends TestCase
     public function test_email_is_detected(): void
     {
         $rule = new EmailRule();
-        $finding = $rule->check('contact: user@example.com', 1, 'contacts.txt');
+        $finding = $rule->check('contact: maria.silva@gmail.com', 1, 'contacts.txt');
 
         $this->assertNotNull($finding);
         $this->assertSame('email', $finding->category);
@@ -54,6 +54,33 @@ final class PersonalDataRulesTest extends TestCase
         $finding = $rule->check('user@mail.company.com.br', 1, 'file.txt');
 
         $this->assertNotNull($finding);
+    }
+
+    public function test_placeholder_domains_are_not_detected_as_email(): void
+    {
+        $rule = new EmailRule();
+
+        $this->assertNull($rule->check('contact: user@example.com', 1, 'README.md'));
+        $this->assertNull($rule->check('admin@demo.local', 1, '.env.example'));
+        $this->assertNull($rule->check('fulano@exemplo.com.br', 1, 'form.vue'));
+    }
+
+    public function test_image_names_are_not_detected_as_email(): void
+    {
+        $this->assertNull((new EmailRule())->check('<img src="logo@2x.png">', 1, 'index.html'));
+    }
+
+    public function test_whatsapp_ids_are_not_detected_as_email(): void
+    {
+        $rule = new EmailRule();
+
+        $this->assertNull($rule->check("to: '5511987654321@c.us'", 1, 'bot.js'));
+        $this->assertNull($rule->check("jid: '5511987654321@s.whatsapp.net'", 1, 'bot.js'));
+    }
+
+    public function test_git_ssh_urls_are_not_detected_as_email(): void
+    {
+        $this->assertNull((new EmailRule())->check('git clone git@github.com:org/repo.git', 1, 'README.md'));
     }
 
     public function test_invalid_string_is_not_detected_as_email(): void
