@@ -64,6 +64,18 @@ final class FileScannerTest extends TestCase
         $this->assertSame(['app.php'], array_map(fn($f) => $f->file, $result->getFindings()));
     }
 
+    public function test_lock_files_are_skipped(): void
+    {
+        $this->write('package-lock.json', self::AWS_KEY);
+        $this->write('web/pnpm-lock.yaml', self::AWS_KEY);
+        $this->write('composer.lock', self::AWS_KEY);
+        $this->write('app.php', self::AWS_KEY);
+
+        $result = $this->scan();
+
+        $this->assertSame(['app.php'], array_map(fn($f) => $f->file, $result->getFindings()));
+    }
+
     public function test_binary_files_are_only_checked_by_name(): void
     {
         $this->write('data.bin.dat', "\0\0" . self::AWS_KEY);
