@@ -49,6 +49,26 @@ final class FileScanner
             return $result;
         }
 
+        foreach ($this->listFiles($path) as $relativePath) {
+            $realPath = $path . DIRECTORY_SEPARATOR . $relativePath;
+
+            if (!$this->shouldSkip($realPath, $relativePath)) {
+                $this->processFile($realPath, $relativePath, $result);
+            }
+        }
+
+        return $result;
+    }
+
+    /** @return string[] */
+    private function listFiles(string $path): array
+    {
+        $tracked = $this->git(['ls-files', '-z', '--cached', '--others', '--exclude-standard'], $path);
+
+        if ($tracked !== null) {
+            return array_unique(array_filter(explode("\0", $tracked)));
+        }
+
         $finder = (new Finder())
             ->files()
             ->in($path)
@@ -56,15 +76,22 @@ final class FileScanner
             ->ignoreDotFiles(false)
             ->ignoreVCSIgnored(true);
 
-        foreach ($finder as $file) {
-            if ($this->shouldSkip($file)) {
-                continue;
-            }
+        return array_map(static fn(SplFileInfo $file): string => $file->getRelativePathname(), iterator_to_array($finder, false));
+    }
 
-            $this->processFile($file->getRealPath(), $file->getRelativePathname(), $result);
+    /** @param string[] $args */
+    private function git(array $args, string $cwd): ?string
+    {
+        $process = @proc_open(['git', ...$args], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, $cwd);
+
+        if (!is_resource($process)) {
+            return null;
         }
 
-        return $result;
+        $output = stream_get_contents($pipes[1]);
+        stream_get_contents($pipes[2]);
+
+        return proc_close($process) === 0 ? $output : null;
     }
 
     private function processFile(string $realPath, string $displayPath, ScanResult $result): void
@@ -77,17 +104,26 @@ final class FileScanner
 
         $result->incrementFilesScanned();
 
+        if (str_contains(substr($content, 0, 8000), "\0")) {
+            $content = '';
+        }
+
         foreach ($this->detectors as $detector) {
             $result->addFindings($detector->detect($displayPath, $content));
         }
     }
 
-    private function shouldSkip(SplFileInfo $file): bool
+    private function shouldSkip(string $realPath, string $relativePath): bool
     {
-        if ($file->getSize() > self::MAX_FILE_SIZE) {
-            return true;
+        foreach (self::EXCLUDED_DIRS as $dir) {
+            if (str_starts_with($relativePath, "$dir/") || str_contains($relativePath, "/$dir/")) {
+                return true;
+            }
         }
 
-        return in_array($file->getExtension(), self::EXCLUDED_EXTENSIONS, strict: true);
+        return is_link($realPath)
+            || !is_file($realPath)
+            || filesize($realPath) > self::MAX_FILE_SIZE
+            || in_array(strtolower(pathinfo($relativePath, PATHINFO_EXTENSION)), self::EXCLUDED_EXTENSIONS, true);
     }
 }
