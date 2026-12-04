@@ -14,24 +14,38 @@ abstract class AbstractRule implements RuleInterface
 
     abstract protected function getType(): FindingType;
 
-    public function check(string $line, int $lineNumber, string $filePath): ?Finding
+    public function match(string $content): array
     {
-        if (!preg_match($this->getPattern(), $line, $matches)) {
-            return null;
+        if (!preg_match_all($this->getPattern(), $content, $sets, PREG_SET_ORDER | PREG_OFFSET_CAPTURE)) {
+            return [];
         }
 
-        $sensitive = $matches['value'] ?? $matches[0];
+        return array_map(static function (array $set): array {
+            [$value, $offset] = isset($set['value']) && $set['value'][1] >= 0 ? $set['value'] : $set[0];
 
+            return ['value' => $value, 'offset' => $offset];
+        }, $sets);
+    }
+
+    public function createFinding(string $filePath, int $lineNumber, string $value): Finding
+    {
         return new Finding(
             file: $filePath,
             line: $lineNumber,
             type: $this->getType(),
             category: $this->getCategory(),
             label: $this->getName(),
-            masked: $this->mask($sensitive),
+            masked: $this->mask($value),
             riskScore: $this->getRiskScore(),
             severity: Severity::fromScore($this->getRiskScore()),
         );
+    }
+
+    public function check(string $line, int $lineNumber, string $filePath): ?Finding
+    {
+        $first = $this->match($line)[0] ?? null;
+
+        return $first === null ? null : $this->createFinding($filePath, $lineNumber, $first['value']);
     }
 
     private function mask(string $value): string

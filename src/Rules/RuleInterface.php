@@ -14,5 +14,10 @@ interface RuleInterface
 
     public function getRiskScore(): int;
 
+    /** @return list<array{value: string, offset: int}> */
+    public function match(string $content): array;
+
+    public function createFinding(string $filePath, int $lineNumber, string $value): Finding;
+
     public function check(string $line, int $lineNumber, string $filePath): ?Finding;
 }
