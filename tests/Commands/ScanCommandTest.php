@@ -39,6 +39,14 @@ final class ScanCommandTest extends TestCase
         $this->assertSame(1, $this->scan("{$this->dir}/repo/api"));
     }
 
+    public function test_anchored_exclude_paths_are_relative_to_the_config_file(): void
+    {
+        file_put_contents("{$this->dir}/repo/privacy-scan.json", '{"exclude_paths": ["api/tests"]}');
+
+        $this->assertSame(0, $this->scan("{$this->dir}/repo/api"));
+        $this->assertSame(0, $this->scan("{$this->dir}/repo"));
+    }
+
     private function scan(string $path): int
     {
         return (new CommandTester(new ScanCommand()))->execute(['path' => $path]);
