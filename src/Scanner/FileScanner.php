@@ -31,6 +31,8 @@ final class FileScanner
         '.nuxt',
     ];
 
+    private const EXCLUDED_FILES = ['package-lock.json', 'pnpm-lock.yaml'];
+
     private const EXCLUDED_EXTENSIONS = [
         'lock', 'log',
         'png', 'jpg', 'jpeg', 'gif', 'svg', 'ico', 'webp',
@@ -206,6 +208,7 @@ final class FileScanner
         }
 
         return $this->config->isExcluded($configPath)
+            || in_array(basename($relativePath), self::EXCLUDED_FILES, true)
             || in_array(strtolower(pathinfo($relativePath, PATHINFO_EXTENSION)), self::EXCLUDED_EXTENSIONS, true);
     }
 }
