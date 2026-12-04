@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Lvmorales1\PrivacyScanner\Tests\Scanner;
 
 use Lvmorales1\PrivacyScanner\Config\ScanConfig;
+use Lvmorales1\PrivacyScanner\Detectors\PersonalDataDetector;
 use Lvmorales1\PrivacyScanner\Detectors\SecretDetector;
 use Lvmorales1\PrivacyScanner\Detectors\SensitiveFileDetector;
 use Lvmorales1\PrivacyScanner\Scanner\FileScanner;
@@ -83,6 +84,21 @@ final class FileScannerTest extends TestCase
 
         $this->assertSame(['aws_key'], $this->categories($result));
         $this->assertSame(1, $result->getFilesScanned());
+    }
+
+    public function test_many_personal_data_matches_in_one_file_become_one_bulk_finding(): void
+    {
+        $emails = implode(',', array_map(fn($i) => "aluno{$i}@gmail.com", range(1, 21)));
+        $this->write('seed.json', "[{$emails}]\n" . self::AWS_KEY);
+        $this->write('contacts.php', implode("\n", array_map(fn($i) => "aluno{$i}@gmail.com", range(1, 20))));
+
+        $findings = (new FileScanner([new SecretDetector(), new PersonalDataDetector()]))->scan($this->dir)->getFindings();
+        $seed = array_values(array_filter($findings, fn($f) => $f->file === 'seed.json'));
+
+        $this->assertSame(['aws_key', 'bulk_personal_data'], array_map(fn($f) => $f->category, $seed));
+        $this->assertSame('Bulk Personal Data: 21 × Email Address', $seed[1]->label);
+        $this->assertSame(8, $seed[1]->riskScore);
+        $this->assertCount(20, array_filter($findings, fn($f) => $f->file === 'contacts.php'));
     }
 
     private function scan(ScanConfig $config = new ScanConfig()): ScanResult

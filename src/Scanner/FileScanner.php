@@ -6,6 +6,8 @@ namespace Lvmorales1\PrivacyScanner\Scanner;
 
 use Lvmorales1\PrivacyScanner\Config\ScanConfig;
 use Lvmorales1\PrivacyScanner\Detectors\DetectorInterface;
+use Lvmorales1\PrivacyScanner\Enums\FindingType;
+use Lvmorales1\PrivacyScanner\Enums\Severity;
 use Lvmorales1\PrivacyScanner\Finding;
 use Symfony\Component\Finder\Finder;
 use Symfony\Component\Finder\SplFileInfo;
@@ -38,6 +40,10 @@ final class FileScanner
     ];
 
     private const MAX_FILE_SIZE = 5 * 1024 * 1024;
+
+    private const BULK_THRESHOLD = 20;
+
+    private const BULK_RISK_SCORE = 8;
 
     /** @param DetectorInterface[] $detectors */
     public function __construct(
@@ -113,12 +119,53 @@ final class FileScanner
             $content = '';
         }
 
+        $findings = [];
+
         foreach ($this->detectors as $detector) {
-            $result->addFindings(array_filter(
-                $detector->detect($displayPath, $content),
-                fn(Finding $finding): bool => !$this->config->isRuleIgnored($finding->category),
-            ));
+            foreach ($detector->detect($displayPath, $content) as $finding) {
+                if (!$this->config->isRuleIgnored($finding->category)) {
+                    $findings[] = $finding;
+                }
+            }
         }
+
+        $result->addFindings($this->groupBulkPersonalData($findings));
+    }
+
+    /**
+     * @param Finding[] $findings
+     * @return Finding[]
+     */
+    private function groupBulkPersonalData(array $findings): array
+    {
+        $byCategory = [];
+
+        foreach ($findings as $index => $finding) {
+            if ($finding->type === FindingType::PersonalData) {
+                $byCategory[$finding->category][$index] = $finding;
+            }
+        }
+
+        foreach ($byCategory as $group) {
+            if (count($group) <= self::BULK_THRESHOLD) {
+                continue;
+            }
+
+            $first = reset($group);
+            $findings = array_diff_key($findings, $group);
+            $findings[] = new Finding(
+                file: $first->file,
+                line: $first->line,
+                type: FindingType::PersonalData,
+                category: 'bulk_personal_data',
+                label: sprintf('Bulk Personal Data: %d × %s', count($group), $first->label),
+                masked: $first->masked,
+                riskScore: self::BULK_RISK_SCORE,
+                severity: Severity::fromScore(self::BULK_RISK_SCORE),
+            );
+        }
+
+        return array_values($findings);
     }
 
     private function shouldSkip(string $realPath, string $relativePath): bool
